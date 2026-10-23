@@ -9,7 +9,7 @@ import numpy as np
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 LOG_DIR = REPO_DIR / "log"
-LOG_VERSION = 11
+LOG_VERSION = 12
 
 
 def mat4(values: list[float]) -> np.ndarray:
@@ -30,6 +30,14 @@ def load_log(path: Path) -> dict:
     if log.get("version") != LOG_VERSION:
         raise SystemExit(f"log format version {log.get('version')} is not supported (expected {LOG_VERSION})")
     return log
+
+
+def run_label(log: dict) -> str:
+    """What the session ran: the playground preset (marked if edited) or the experiment's condition and participant."""
+    run = log["run"]
+    if run["mode"] == "experiment":
+        return f"{run['experimentId']} condition {run['condition']}, participant {run['participant']}"
+    return f"{run['presetId']}{' (modified)' if run['modified'] else ''}"
 
 
 def session_time_sec(log: dict, scene_times_ms: list[float]) -> np.ndarray:

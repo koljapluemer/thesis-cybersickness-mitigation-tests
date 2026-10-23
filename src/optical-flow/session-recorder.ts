@@ -1,7 +1,6 @@
 import type { Scene } from 'aframe';
 import type { AmbientSoundDescription, AmbientSoundSample, AmbientSoundSystem } from '../audio/ambient-sound';
-import type { ConditionSystem } from '../conditions/condition-system';
-import type { ConditionId } from '../conditions/conditions';
+import type { Settings } from '../conditions/settings';
 import type { InertialAmbienceData, InertialAmbienceSample, InertialAmbienceSystem } from '../inertial-ambience/inertial-ambience-system';
 import type { InertialSoundData, InertialSoundSample, InertialSoundSystem } from '../inertial-sound/inertial-sound-system';
 import type { TurnCueData, TurnCueSystem } from '../turn-cues/turn-cue-system';
@@ -19,6 +18,12 @@ export type LoggedFields = {
   width: number;
   height: number;
 } & Record<FlowComponent, string>; // base64 of little-endian float32 data, layout as in `FlowField`
+
+/** How the session was run. */
+export type RunInfo =
+  /** `presetId` is the preset last applied, `modified` whether values were edited since. */
+  | { mode: 'playground'; presetId: string | null; modified: boolean }
+  | { mode: 'experiment'; experimentId: string; condition: string; participant: string };
 
 export type LoggedFrame = {
   frame: number;
@@ -47,7 +52,7 @@ export type LoggedEvent =
 
 export type SessionLog = {
   format: 'optical-flow-session';
-  version: 11;
+  version: 12;
   startedAt: string;
   endedAt: string;
   userAgent: string;
@@ -57,9 +62,11 @@ export type SessionLog = {
     fieldChannels: readonly string[];
     fieldSnapshotIntervalMs: number;
   };
-  /** Experimental condition, fixed for the whole recording. */
-  condition: ConditionId;
-  /** Effective `turn-cues` configuration under that condition. */
+  /** Playground or experiment run; the settings are locked for the whole recording. */
+  run: RunInfo;
+  /** Git commit the app was built from (`-dirty` with uncommitted changes). */
+  build: string;
+  /** Effective `turn-cues` configuration. */
   turnCues: TurnCueData;
   /** Effective `inertial-sound` configuration. */
   inertialSound: InertialSoundData;
@@ -81,6 +88,7 @@ export type SessionLog = {
 };
 
 export type RecorderOptions = {
+  run: () => RunInfo;
   scene: SceneRecording<SceneFrameState>;
   /** How often full flow fields are embedded in the log. */
   fieldSnapshotIntervalMs: number;
@@ -103,7 +111,7 @@ function encodeField(field: FlowField): string {
 /**
  * Records every rendered frame's poses and flow measurements while running.
  * The log is complete enough to re-render and re-measure the session offline.
- * The experimental condition is locked while recording, so a log has exactly one.
+ * The settings are locked while recording, so a log has exactly one condition.
  */
 export class FlowSessionRecorder {
   private readonly sceneEl: Element;
@@ -112,7 +120,7 @@ export class FlowSessionRecorder {
   private readonly inertialSound: InertialSoundSystem;
   private readonly inertialAmbience: InertialAmbienceSystem;
   private readonly ambientSound: AmbientSoundSystem;
-  private readonly conditions: ConditionSystem;
+  private readonly settings: Settings;
   private readonly options: RecorderOptions;
   private log: SessionLog | null = null;
   private startTime = 0;
@@ -127,7 +135,7 @@ export class FlowSessionRecorder {
     inertialSound: InertialSoundSystem,
     inertialAmbience: InertialAmbienceSystem,
     ambientSound: AmbientSoundSystem,
-    conditions: ConditionSystem,
+    settings: Settings,
     options: RecorderOptions,
   ) {
     this.sceneEl = sceneEl;
@@ -136,7 +144,7 @@ export class FlowSessionRecorder {
     this.inertialSound = inertialSound;
     this.inertialAmbience = inertialAmbience;
     this.ambientSound = ambientSound;
-    this.conditions = conditions;
+    this.settings = settings;
     this.options = options;
   }
 
@@ -158,7 +166,7 @@ export class FlowSessionRecorder {
     this.framesByNumber.clear();
     this.log = {
       format: 'optical-flow-session',
-      version: 11,
+      version: 12,
       startedAt: new Date().toISOString(),
       endedAt: '',
       userAgent: navigator.userAgent,
@@ -168,7 +176,8 @@ export class FlowSessionRecorder {
         fieldChannels: FIELD_CHANNELS,
         fieldSnapshotIntervalMs: this.options.fieldSnapshotIntervalMs,
       },
-      condition: this.conditions.state.id,
+      run: this.options.run(),
+      build: __BUILD_COMMIT__,
       turnCues: { ...this.turnCues.data },
       inertialSound: { ...this.inertialSound.data },
       inertialAmbience: { ...this.inertialAmbience.data },
@@ -189,7 +198,7 @@ export class FlowSessionRecorder {
 
     this.unsubscribers = [
       this.meter.onFrame((frame) => this.recordFrame(frame)),
-      this.conditions.lock(),
+      this.settings.lock(),
       this.meter.onSample((sample) => this.recordSample(sample)),
       this.turnCues.onSignal((signal) => this.log?.turnSignals.push(signal)),
       this.inertialSound.onSample((sample) => this.log?.inertialSoundSamples.push(sample)),

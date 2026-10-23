@@ -5,6 +5,8 @@ import { InertialSphere } from '../inertial-sound/inertial-sphere';
 import type { Unsubscribe } from '../optical-flow/types';
 import { getRigKinematics, isIntegrable, type RigKinematicsSample } from '../rig-kinematics/rig-kinematics-system';
 import { fromRotationVector } from '../rotation';
+import { toSchema } from '../params/param-spec';
+import { INERTIAL_AMBIENCE_PARAMS } from './inertial-ambience-params';
 
 const THREE = AFRAME.THREE;
 
@@ -104,16 +106,7 @@ type InertialAmbienceInternals = InertialAmbienceSystem & {
  * system reads `lagRotation` and `loudnessTiltDb` and places the sources.
  */
 AFRAME.registerSystem('inertial-ambience', {
-  schema: {
-    enabled: { type: 'boolean', default: false },
-    swing: { type: 'string', default: 'against-acceleration', oneOf: ['against-acceleration', 'with-acceleration'] },
-    effect: { type: 'string', default: 'rotation', oneOf: ['rotation', 'loudness'] },
-    naturalPeriodMs: { type: 'number', default: 8000 },
-    dampingRatio: { type: 'number', default: 1 },
-    lagGain: { type: 'number', default: 2 },
-    maxLagDeg: { type: 'number', default: 45 },
-    maxGainDb: { type: 'number', default: 6 },
-  },
+  schema: toSchema(INERTIAL_AMBIENCE_PARAMS),
 
   init(this: InertialAmbienceInternals) {
     this.lagRotation = new THREE.Quaternion();

@@ -1,13 +1,7 @@
 import 'aframe';
 import type { Entity, Scene } from 'aframe';
 import type { Camera } from 'three';
-
-/**
- * Render layer of geometry that moves with the rig (e.g. a car body around the
- * seat). The optical flow meter renders it in its own pass, since it is not
- * static in the world. three.js reserves layers 1 and 2 for the XR eyes.
- */
-export const RIG_FIXED_LAYER = 5;
+import { RIG_FIXED_LAYER } from './layers';
 
 type RigFixedInternals = {
   el: Entity;

@@ -1,6 +1,8 @@
 import 'aframe';
 import type { Component, Scene } from 'aframe';
 import { announceRigTeleport } from './rig';
+import { toSchema } from './params/param-spec';
+import { TOUR_FLIGHT_PARAMS } from './tour-flight-params';
 
 const THREE = AFRAME.THREE;
 
@@ -159,8 +161,7 @@ AFRAME.registerComponent('tour-flight', {
     scale: { type: 'number', default: 220 },
     offset: { type: 'vec3', default: { x: 0, y: 2.7, z: 0 } },
     rotationY: { type: 'number', default: 18 },
-    lookAhead: { type: 'number', default: 1.2 },
-    pitch: { type: 'number', default: 30 },
+    ...toSchema(TOUR_FLIGHT_PARAMS),
   },
 
   init(this: TourFlightComponent) {

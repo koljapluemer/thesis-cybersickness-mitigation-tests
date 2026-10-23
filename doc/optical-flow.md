@@ -129,14 +129,18 @@ been profiled on a device yet.
 The button in the top-left corner starts and stops recording
 (`src/recording-button.ts`). Stopping waits for pending measurements and then
 downloads `optical-flow-<ISO date>.json`. It is built by `session-recorder.ts`
-(`SessionLog`, format version 10):
+(`SessionLog`, format version 12). In an experiment, recording follows the VR
+session instead and the file is named after the trial (`experiments.md`):
 
 - `flowMeter`: field height, band limits, channel names, snapshot interval.
-- `condition`: the experimental condition id (see `conditions.md`). It is
-  locked while recording, so there is one per log.
-- `turnCues`: the effective `turn-cues` configuration under that condition.
-- `inertialSound`: the effective `inertial-sound` configuration under that
-  condition.
+- `run`: `{ mode: 'playground', presetId, modified }` (the preset last
+  applied, and whether values were edited since) or `{ mode: 'experiment',
+  experimentId, condition, participant }`. The settings are locked while
+  recording, so there is one condition per log.
+- `build`: the git commit the app was built from, `-dirty` with uncommitted
+  changes.
+- `turnCues`: the effective `turn-cues` configuration.
+- `inertialSound`: the effective `inertial-sound` configuration.
 - `inertialAmbience`: the effective `inertial-ambience` configuration.
 - `ambientSounds`: the scene's ambient sources (`id`, `src`, `positionWorld`,
   `gain`, `refDistance`); empty in scenes without any.

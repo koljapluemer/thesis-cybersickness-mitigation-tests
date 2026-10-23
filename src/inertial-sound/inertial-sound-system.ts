@@ -9,6 +9,8 @@ import { fromRotationVector } from '../rotation';
 import { InertialMass } from './inertial-mass';
 import { InertialSphere } from './inertial-sphere';
 import { MotorSound, REFERENCE_DISTANCE_M } from './motor-sound';
+import { toSchema } from '../params/param-spec';
+import { INERTIAL_SOUND_PARAMS } from './inertial-sound-params';
 
 const THREE = AFRAME.THREE;
 
@@ -119,20 +121,7 @@ type InertialModel = { motion: 'rotation'; sphere: InertialSphere } | { motion: 
  * `rig-kinematics`; configured per experimental condition through the schema.
  */
 AFRAME.registerSystem('inertial-sound', {
-  schema: {
-    enabled: { type: 'boolean', default: false },
-    motion: { type: 'string', default: 'rotation', oneOf: ['rotation', 'translation'] },
-    naturalPeriodMs: { type: 'number', default: 8000 },
-    dampingRatio: { type: 'number', default: 1 },
-    lagGain: { type: 'number', default: 1 },
-    maxLagDeg: { type: 'number', default: 150 },
-    offsetGain: { type: 'number', default: 1 },
-    maxOffsetM: { type: 'number', default: 0.5 },
-    elevationDeg: { type: 'number', default: -30 },
-    revWithLag: { type: 'boolean', default: false },
-    gain: { type: 'number', default: 0.3 },
-    fadeMs: { type: 'number', default: 50 },
-  },
+  schema: toSchema(INERTIAL_SOUND_PARAMS),
 
   init(this: InertialSoundInternals) {
     this.listeners = new Set();

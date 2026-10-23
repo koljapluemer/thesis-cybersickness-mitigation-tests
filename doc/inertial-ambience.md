@@ -95,29 +95,21 @@ sound is off.
 
 ## Configuration
 
-**Where to set it:** per condition, in the `'inertial-ambience'` object of the
-four conditions in `src/conditions/conditions.ts`, e.g.
+**Where to set it:** live in the settings panels (playground), and per
+condition in the `"inertial-ambience"` object of an experiment file
+(`experiments.md`) or of the four presets in `src/conditions/presets.ts`, e.g.
 
-```ts
-{
-  id: 'inertial-ambience-with-acceleration',
-  label: 'Inertial Ambience (With Acceleration)',
-  mitigations: {
-    'turn-cues': { output: 'none' },
-    'inertial-sound': NO_INERTIAL_SOUND,
-    'inertial-ambience': { enabled: true, swing: 'with-acceleration', naturalPeriodMs: 2000, maxLagDeg: 60 },
-  },
-},
+```json
+"inertial-ambience": { "enabled": true, "swing": "with-acceleration", "naturalPeriodMs": 2000, "maxLagDeg": 60 }
 ```
 
 Change the conditions of an effect alike if the two signs should stay
 comparable, and keep the timing of both effects alike if they should be
 compared with each other. A
-property a condition leaves out takes the default from the `schema` of the
-`inertial-ambience` system in
-`src/inertial-ambience/inertial-ambience-system.ts`. Change a default only if
-it should apply to every condition. Every other condition sets
-`NO_INERTIAL_AMBIENCE` (`enabled: false`).
+property a condition leaves out takes its default from `INERTIAL_AMBIENCE_PARAMS`
+(`src/inertial-ambience/inertial-ambience-params.ts`). Change a default only if
+it should apply to every condition. A condition that leaves the inertial
+ambience out has it off (`enabled: false`).
 
 | property | default | effect |
 |---|---|---|

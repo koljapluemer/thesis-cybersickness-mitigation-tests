@@ -1,4 +1,5 @@
 import type { Scene } from 'aframe';
+import { isStickCaptured, PRIMARY_BUTTON, THUMBSTICK_AXES, xrGamepads } from '../xr-gamepad';
 import type { DriveCommand } from './car-physics';
 
 export type DriveInputState = DriveCommand & {
@@ -21,15 +22,12 @@ const PEDAL_RATE = 4;
 const PEDAL_RELEASE_RATE = 8;
 
 const STICK_DEADZONE = 0.15;
-/** xr-standard gamepad mapping. */
-const THUMBSTICK_AXES = [2, 3] as const;
-const A_BUTTON = 4;
 
 /**
  * Driving input from WASD / arrow keys (R resets) on desktop and from the XR
  * controllers' thumbsticks in VR: x steers, pushing forward accelerates,
  * pulling back brakes and reverses; A on the right controller resets. Both
- * sources add up.
+ * sources add up. A stick the VR settings panel captures is ignored.
  */
 export class DriveInput {
   private readonly sceneEl: Scene;
@@ -71,23 +69,18 @@ export class DriveInput {
   }
 
   private readSticks(): { steer: number; forward: number; aPressed: boolean } {
-    const session = this.sceneEl.renderer.xr.getSession();
     let steer = 0;
     let forward = 0;
     let aDown = false;
 
-    for (const source of session?.inputSources ?? []) {
-      const gamepad = source.gamepad;
-
-      if (!gamepad || gamepad.mapping !== 'xr-standard') {
-        continue;
+    for (const { handedness, gamepad } of xrGamepads(this.sceneEl)) {
+      if (!isStickCaptured(handedness)) {
+        const [x, y] = deadzone(gamepad.axes[THUMBSTICK_AXES[0]] ?? 0, gamepad.axes[THUMBSTICK_AXES[1]] ?? 0);
+        steer -= x;
+        forward -= y;
       }
 
-      const [x, y] = deadzone(gamepad.axes[THUMBSTICK_AXES[0]] ?? 0, gamepad.axes[THUMBSTICK_AXES[1]] ?? 0);
-      steer -= x;
-      forward -= y;
-
-      if (source.handedness === 'right' && gamepad.buttons[A_BUTTON]?.pressed) {
+      if (handedness === 'right' && gamepad.buttons[PRIMARY_BUTTON]?.pressed) {
         aDown = true;
       }
     }

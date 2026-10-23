@@ -10,6 +10,8 @@ import { createRigAngularAccelerationTurnSource } from './rig-angular-accelerati
 import { StereoToneOutput } from './stereo-tone-output';
 import { TurnDetector } from './turn-detector';
 import type { TurnCue, TurnOutput, TurnSignal, TurnSignalSource } from './types';
+import { toSchema } from '../params/param-spec';
+import { TURN_CUE_PARAMS } from './turn-cue-params';
 
 export type TurnCueData = {
   /** Where the turn strength comes from; `none` disables detection. */
@@ -79,21 +81,10 @@ type TurnCueInternals = TurnCueSystem & {
 /**
  * Turn cues: a turn-strength source feeds a `TurnDetector`, whose smoothed signal
  * and cues go to an output. Source and output are chosen by the schema; the
- * `condition` system sets that schema per experimental condition.
+ * settings (`src/conditions/settings.ts`) set that schema per condition.
  */
 AFRAME.registerSystem('turn-cues', {
-  schema: {
-    source: { type: 'string', default: 'optical-flow', oneOf: ['optical-flow', 'rig-angular-acceleration', 'none'] },
-    output: { type: 'string', default: 'stereo-tone', oneOf: ['stereo-tone', 'flexible-tone', 'none'] },
-    onThreshold: { type: 'number', default: 5 },
-    offThreshold: { type: 'number', default: 2 },
-    smoothingMs: { type: 'number', default: 250 },
-    toneFrequencyHz: { type: 'number', default: 800 },
-    toneDurationMs: { type: 'number', default: 1000 },
-    fadeMs: { type: 'number', default: 15 },
-    gain: { type: 'number', default: 0.3 },
-    fullScale: { type: 'number', default: 20 },
-  },
+  schema: toSchema(TURN_CUE_PARAMS),
 
   init(this: TurnCueInternals) {
     this.signalListeners = new Set();

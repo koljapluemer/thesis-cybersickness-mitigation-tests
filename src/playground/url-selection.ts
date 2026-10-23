@@ -1,15 +1,15 @@
-import { CONDITION_IDS, type ConditionId } from '../conditions/conditions';
-import { SCENE_IDS, type SceneId } from './scenes';
+import { PRESET_IDS, type PresetId } from '../conditions/presets';
+import { SCENE_IDS, type SceneId } from '../params/registry';
 
-/** Scene and condition to start with, from `?scene=…&condition=…`. */
+/** Scene and preset to start with, from `?scene=…&preset=…`. */
 export type Selection = {
   scene: SceneId;
-  condition: ConditionId;
+  preset: PresetId;
 };
 
 const DEFAULTS: Selection = {
   scene: 'mountain-flight',
-  condition: 'turn-tone-optical-flow',
+  preset: 'turn-tone-optical-flow',
 };
 
 function readParam<T extends string>(params: URLSearchParams, name: keyof Selection, allowed: readonly T[], fallback: T): T {
@@ -29,13 +29,14 @@ function readParam<T extends string>(params: URLSearchParams, name: keyof Select
 
 /**
  * Reads the selection from the URL and writes it back complete, so the
- * address bar always holds a link that reproduces the current setup.
+ * address bar always holds a link that reproduces the current setup (up to
+ * values edited in the settings panel).
  */
 export function readSelection(): Selection {
   const params = new URLSearchParams(window.location.search);
   const selection: Selection = {
     scene: readParam(params, 'scene', SCENE_IDS, DEFAULTS.scene),
-    condition: readParam(params, 'condition', CONDITION_IDS, DEFAULTS.condition),
+    preset: readParam(params, 'preset', PRESET_IDS, DEFAULTS.preset),
   };
 
   writeSelection(selection);

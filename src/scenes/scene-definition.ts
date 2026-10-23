@@ -1,4 +1,7 @@
+import 'aframe';
 import type { Entity, Scene } from 'aframe';
+import type { ParamValues } from '../params/param-spec';
+import { SCENE_MOTION, type SceneId } from '../params/registry';
 
 /** Static description of the scene, needed to reproduce the rendered views offline. */
 export type SceneDescription = {
@@ -24,7 +27,7 @@ export type SceneRecording<FrameState> = {
  * One test scene. It is chosen once per page load (see `url-selection.ts`),
  * so a scene never needs to tear down or reset anything for another.
  */
-export type SceneDefinition<Id extends string, FrameState> = {
+export type SceneDefinition<Id extends SceneId, FrameState> = {
   id: Id;
   /** Shown in the scene select. */
   label: string;
@@ -33,11 +36,22 @@ export type SceneDefinition<Id extends string, FrameState> = {
    * at session start, so the camera starts at the rig origin (a seated eye).
    */
   referenceSpaceType: 'local' | 'local-floor';
-  /** `<a-assets>`, the world and the rig (built with `rigMarkup`), placed inside `<a-scene>`. */
-  markup(): string;
+  /** The entity carrying the scene's motion component (`SCENE_MOTION`), which settings write to. */
+  motionSelector: string;
+  /**
+   * `<a-assets>`, the world and the rig (built with `rigMarkup`), placed inside
+   * `<a-scene>`. `motion` holds every tunable parameter of the motion component,
+   * see `motionAttribute`.
+   */
+  markup(motion: ParamValues): string;
   /** Called once the scene has loaded. */
   recording(sceneEl: Scene): SceneRecording<FrameState>;
 };
+
+/** The scene's motion component attribute: its fixed properties (paths, scene fitting) and the tunable `motion`. */
+export function motionAttribute(scene: SceneId, fixed: Record<string, string | number>, motion: ParamValues): string {
+  return `${SCENE_MOTION[scene].component}="${AFRAME.utils.styleParser.stringify({ ...fixed, ...motion })}"`;
+}
 
 export function queryEntity(sceneEl: Scene, selector: string): Entity {
   const el = sceneEl.querySelector<Entity>(selector);

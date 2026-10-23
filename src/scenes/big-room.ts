@@ -4,7 +4,7 @@ import type { DroneFlightComponent } from '../big-room/drone-flight';
 import type { MinSnapLoop } from '../big-room/min-snap';
 import { WAYPOINTS } from '../big-room/waypoints';
 import { rigMarkup } from './rig-markup';
-import { queryEntity, worldModel, type SceneDefinition } from './scene-definition';
+import { motionAttribute, queryEntity, worldModel, type SceneDefinition } from './scene-definition';
 
 const ROOM_SRC = '/big_room.glb';
 
@@ -50,7 +50,9 @@ export const BIG_ROOM = {
   label: 'Big Room',
   referenceSpaceType: 'local',
 
-  markup: () => `
+  motionSelector: '#rig',
+
+  markup: (motion) => `
     <a-assets timeout="60000">
       <a-asset-item id="big-room-model" src="${ROOM_SRC}"></a-asset-item>
     </a-assets>
@@ -68,7 +70,7 @@ export const BIG_ROOM = {
     <a-entity id="drone-waypoints">${WAYPOINTS.map(waypointMarkup).join('')}
     </a-entity>
 
-    ${rigMarkup('drone-flight="waypoints: #drone-waypoints"')}
+    ${rigMarkup(motionAttribute('big-room', { waypoints: '#drone-waypoints' }, motion))}
   `,
 
   recording(sceneEl) {

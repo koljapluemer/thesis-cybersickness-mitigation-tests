@@ -1,7 +1,7 @@
 import '../car-race/car-drive';
 import type { CarDriveComponent } from '../car-race/car-drive';
 import { FORMULA_CAR_ASSET, formulaCarMarkup, formulaCarModel } from './formula-car';
-import { queryEntity, worldModel, type SceneDefinition } from './scene-definition';
+import { motionAttribute, queryEntity, worldModel, type SceneDefinition } from './scene-definition';
 
 const THREE = AFRAME.THREE;
 
@@ -24,7 +24,9 @@ export const CAR_RACE = {
   label: 'Car Race',
   referenceSpaceType: 'local',
 
-  markup: () => `
+  motionSelector: '#car',
+
+  markup: (motion) => `
     <a-assets>
       <a-asset-item id="race-track" src="${TRACK_SRC}"></a-asset-item>
       ${FORMULA_CAR_ASSET}
@@ -32,7 +34,7 @@ export const CAR_RACE = {
 
     <a-entity id="track" gltf-model="#race-track"></a-entity>
 
-    ${formulaCarMarkup('car-drive')}
+    ${formulaCarMarkup(motionAttribute('car-race', {}, motion))}
   `,
 
   recording(sceneEl) {

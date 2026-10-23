@@ -43,7 +43,7 @@ import trimesh
 from PIL import Image, ImageDraw
 
 from pose_flow import analyse as analyse_pose_flow
-from session_log import LOG_DIR, REPO_DIR, latest_log, load_log, mat4, session_time_sec
+from session_log import LOG_DIR, REPO_DIR, latest_log, load_log, mat4, run_label, session_time_sec
 
 PUBLIC_DIR = REPO_DIR / "public"
 COMPONENTS = ("total", "rigInduced")
@@ -402,7 +402,7 @@ def plot_turn_signal(log: dict, axis: plt.Axes) -> None:
             colour = "C2" if event["direction"] == "left" else "C1"
             axis.axvline(event["timeMs"] / 1000, color=colour, alpha=0.8 if event["presented"] else 0.3)
     unit = TURN_SOURCE_UNITS.get(config["source"], "")
-    axis.set_ylabel(f"turn {config['source']} {unit} (+left)\ncondition: {log['condition']} (output: {config['output']})")
+    axis.set_ylabel(f"turn {config['source']} {unit} (+left)\nrun: {run_label(log)} (output: {config['output']})")
     axis.legend(loc="upper right")
 
 

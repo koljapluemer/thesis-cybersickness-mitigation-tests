@@ -1,7 +1,7 @@
 import '../tour-flight';
 import type { TourFlightComponent } from '../tour-flight';
 import { rigMarkup } from './rig-markup';
-import { queryEntity, worldModel, type SceneDefinition } from './scene-definition';
+import { motionAttribute, queryEntity, worldModel, type SceneDefinition } from './scene-definition';
 
 const LANDSCAPE_SRC = '/mountains/scene.gltf';
 
@@ -11,7 +11,9 @@ export const MOUNTAIN_FLIGHT = {
   label: 'Mountain Flight',
   referenceSpaceType: 'local-floor',
 
-  markup: () => `
+  motionSelector: '#rig',
+
+  markup: (motion) => `
     <a-assets>
       <a-asset-item id="mountain-landscape" src="${LANDSCAPE_SRC}"></a-asset-item>
     </a-assets>
@@ -24,7 +26,7 @@ export const MOUNTAIN_FLIGHT = {
       rotation="0 18 0"
     ></a-entity>
 
-    ${rigMarkup('tour-flight="src: /tour-path.json; scale: 220; offset: 0 2.7 0; rotationY: 18; pitch: 30"')}
+    ${rigMarkup(motionAttribute('mountain-flight', { src: '/tour-path.json', scale: 220, offset: '0 2.7 0', rotationY: 18 }, motion))}
   `,
 
   recording(sceneEl) {

@@ -159,22 +159,15 @@ Switching condition fades the sound out and releases its nodes.
 
 ## Configuration
 
-**Where to set it:** in `src/conditions/conditions.ts`, in the
-`'inertial-sound'` object of each condition's `mitigations`, e.g.
+**Where to set it:** live in the settings panels (playground), and per
+condition in the `"inertial-sound"` object of an experiment file
+(`experiments.md`) or of a preset in `src/conditions/presets.ts`, e.g.
 
-```ts
-{
-  id: 'inertial-motor-sound-revving',
-  label: 'Inertial Motor Sound (Revving Pitch)',
-  mitigations: {
-    'turn-cues': { output: 'none' },
-    // Add e.g. `naturalPeriodMs: 12000` here to override the default for this condition.
-    'inertial-sound': { enabled: true, revWithLag: true },
-  },
-},
+```json
+"inertial-sound": { "enabled": true, "revWithLag": true, "naturalPeriodMs": 12000 }
 ```
 
-The linear condition, `inertial-motor-sound-linear`, sets:
+The linear preset, `inertial-motor-sound-linear`, sets:
 
 ```ts
 'inertial-sound': { enabled: true, motion: 'translation', elevationDeg: -90, naturalPeriodMs: 2000 },
@@ -182,16 +175,16 @@ The linear condition, `inertial-motor-sound-linear`, sets:
 
 and could add e.g. `offsetGain: 0.5, maxOffsetM: 0.3` there.
 
-Three conditions enable the inertial sound:
+Three presets enable the inertial sound:
 
 - `inertial-motor-sound-constant` and `inertial-motor-sound-revving` (rotation
   mode) differ in `revWithLag` (the constant one also sets `lagGain: 7`).
 - `inertial-motor-sound-linear` uses translation mode.
 
-A property a condition leaves out takes the default below, which lives in the
-`schema` of the `inertial-sound` system in
-`src/inertial-sound/inertial-sound-system.ts`. Change a default there only if
-it should apply to every condition. Properties of the other mode are ignored.
+A property a condition leaves out takes the default below, which lives in
+`INERTIAL_SOUND_PARAMS` (`src/inertial-sound/inertial-sound-params.ts`, with
+the ranges of the settings panels). Change a default there only if it should
+apply to every condition. Properties of the other mode are ignored.
 
 | property | mode | default | |
 |---|---|---|---|

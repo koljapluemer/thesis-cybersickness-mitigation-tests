@@ -78,7 +78,7 @@ const WALL_YAW_DAMPING = 0.9;
  */
 export class CarPhysics {
   readonly state: CarState = { x: 0, z: 0, heading: 0, forwardSpeed: 0, lateralSpeed: 0, yawRate: 0, steerAngle: 0 };
-  private readonly tuning: CarTuning;
+  private tuning: CarTuning;
   private readonly walls: TrackWalls;
   /** Distances from the centre of mass to the front and rear axle. */
   private readonly toFront: number;
@@ -90,7 +90,7 @@ export class CarPhysics {
   private carrySec = 0;
 
   constructor(geometry: CarGeometry, tuning: CarTuning, walls: TrackWalls) {
-    this.tuning = tuning;
+    this.tuning = { ...tuning };
     this.walls = walls;
     this.toFront = -geometry.frontAxleZ;
     this.toRear = geometry.rearAxleZ;
@@ -98,6 +98,11 @@ export class CarPhysics {
     this.circleRadius = geometry.halfWidth;
     const circleOffset = geometry.halfLength - geometry.halfWidth;
     this.circleZs = [-circleOffset, circleOffset];
+  }
+
+  /** Takes effect from the next substep. */
+  setTuning(tuning: CarTuning): void {
+    this.tuning = { ...tuning };
   }
 
   reset(pose: CarPose): void {

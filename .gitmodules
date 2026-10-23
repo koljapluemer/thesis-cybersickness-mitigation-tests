@@ -1,3 +1,0 @@
-[submodule "public/data"]
-	path = public/data
-	url = git@github.com:koljapluemer/acquire-prepositions-data.git

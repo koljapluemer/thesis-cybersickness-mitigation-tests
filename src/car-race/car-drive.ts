@@ -4,6 +4,8 @@ import { announceRigTeleport } from '../rig';
 import { CarPhysics, type CarGeometry, type CarPose, type CarTuning } from './car-physics';
 import { DriveInput, type DriveInputState } from './drive-input';
 import { TrackWalls, type GroundPoint } from './track-walls';
+import { toSchema } from '../params/param-spec';
+import { CAR_DRIVE_PARAMS } from './car-drive-params';
 
 const THREE = AFRAME.THREE;
 
@@ -46,13 +48,7 @@ async function loadTrack(src: string): Promise<TrackData> {
 AFRAME.registerComponent('car-drive', {
   schema: {
     src: { type: 'string', default: '/car-race/track.json' },
-    topSpeed: { type: 'number', default: 45 },
-    acceleration: { type: 'number', default: 8 },
-    brakeDeceleration: { type: 'number', default: 16 },
-    reverseSpeed: { type: 'number', default: 8 },
-    maxSteerDeg: { type: 'number', default: 30 },
-    steerFalloffSpeed: { type: 'number', default: 12 },
-    grip: { type: 'number', default: 1.6 },
+    ...toSchema(CAR_DRIVE_PARAMS),
   },
 
   init(this: CarDriveComponent) {
@@ -72,6 +68,11 @@ AFRAME.registerComponent('car-drive', {
     }).catch((error: unknown) => {
       console.error(error);
     });
+  },
+
+  /** Tuning changed (settings panel) after the car was created. */
+  update(this: CarDriveComponent) {
+    this.car?.setTuning(this.data);
   },
 
   remove(this: CarDriveComponent) {

@@ -1,0 +1,16 @@
+{
+  "id": "example-turn-tone",
+  "conditions": {
+    "a": {
+      "scene": "big-room",
+      "motion": { "cruiseSpeed": 1.8, "tiltCoupling": 1 }
+    },
+    "b": {
+      "scene": "big-room",
+      "motion": { "cruiseSpeed": 1.8, "tiltCoupling": 1 },
+      "mitigations": {
+        "turn-cues": { "source": "optical-flow", "output": "stereo-tone" }
+      }
+    }
+  }
+}

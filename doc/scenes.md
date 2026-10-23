@@ -1,63 +1,87 @@
 # Test scenes
 
-A test scene is the world and the way the rig moves through it. Four exist:
+A test scene is the world and the way the rig moves through it. Three exist:
 
 | id | label | rig motion |
 |---|---|---|
 | `mountain-flight` | Mountain Flight | `tour-flight`: automatic helicopter flight along a scripted path over a mountain landscape; the user can only look around |
 | `car-race` | Car Race | `car-drive`: the user drives a formula car around a race track, seen from the cockpit |
-| `city-drive` | City Drive | `straight-drive`: the formula car stands in a city street, accelerates straight ahead from standstill for a fixed time, then jumps back to the start, in a loop; the user can only look around |
 | `big-room` | Big Room | `drone-flight`: a drone flies a closed minimum-snap loop through editable waypoints in a furnished loft, leaning like a quadcopter; the user can only look around |
 
 Every mitigation works in every scene: the mitigation systems only read the
-rig (the camera's parent, `src/rig.ts`) and know nothing about scenes.
-Conditions (`conditions.md`) are independent of the scene.
+rig (the camera's parent, `src/rig.ts`) and know nothing about scenes. A
+condition (`conditions.md`) names its scene, the motion parameters and the
+mitigations.
 
-## Choosing a scene: selects and URL
+## Choosing a scene: playground selects and URL
 
-The bottom-left corner holds two selects: the scene above the condition. Both
-are mirrored in the URL, so a link reproduces the setup:
+In the playground, the bottom-left corner holds the scene select above the
+preset select. Both are mirrored in the URL:
 
 ```
-https://…/?scene=car-race&condition=inertial-motor-sound-revving
+https://…/?scene=car-race&preset=inertial-motor-sound-revving
 ```
 
-- On load, `readSelection()` (`src/scenes/url-selection.ts`) reads `scene`
-  and `condition`. A missing parameter takes the default (`mountain-flight`,
+- On load, `readSelection()` (`src/playground/url-selection.ts`) reads `scene`
+  and `preset`. A missing parameter takes the default (`mountain-flight`,
   `turn-tone-optical-flow`); an unknown one also takes the default and logs a
-  warning with the known ids. The URL is then rewritten with both parameters,
-  so the address bar always holds a complete link.
-- Changing the **condition** switches live and updates the URL
+  warning with the known ids. The URL is then rewritten with both parameters.
+  Values edited in the settings panels are not in the URL; "Copy condition
+  JSON" captures them.
+- Changing the **preset** switches live and updates the URL
   (`history.replaceState`, no reload).
 - Changing the **scene** reloads the page with the new `scene` parameter,
-  keeping the condition. A scene is only ever built on page load, so no state
+  keeping the preset. A scene is only ever built on page load, so no state
   (rig kinematics, inertial sphere, flow history, audio) carries over from one
   scene to another, and no scene needs teardown code.
 - Both selects are disabled while recording. They blur after a change, so
   keys go to the scene (driving) and not to the select.
+
+In an experiment, the scene comes from the trial's condition
+(`experiments.md`).
+
+## Motion parameters
+
+Each scene's motion component has tunable parameters, registered in
+`SCENE_MOTION` (`src/params/registry.ts`) with their specs:
+
+| scene | component | parameters (spec file) |
+|---|---|---|
+| Mountain Flight | `tour-flight` | `lookAhead`, `pitch` (`src/tour-flight-params.ts`) |
+| Car Race | `car-drive` | `topSpeed`, `acceleration`, `brakeDeceleration`, `reverseSpeed`, `maxSteerDeg`, `steerFalloffSpeed`, `grip` (`src/car-race/car-drive-params.ts`) |
+| Big Room | `drone-flight` | `cruiseSpeed`, `maxSpeed`, `maxAcceleration`, `tiltCoupling` (`src/big-room/drone-flight-params.ts`) |
+
+The scene's `markup(motion)` puts them on the motion entity
+(`motionAttribute`), next to the component's fixed properties (paths, fitting
+the path to the landscape, the waypoints entity), which are not tunable.
+Changes from the settings panels go to the same entity (`motionSelector`), and
+every motion component applies them live: `tour-flight` reads them per frame,
+`drone-flight` re-plans its loop, `car-drive` passes them to `CarPhysics`.
 
 ## Architecture
 
 Code lives in `src/scenes/`.
 
 - **`scene-definition.ts`**: `SceneDefinition`: `id`, `label`, the WebXR
-  `referenceSpaceType`, `markup()` (assets, world and rig inside `<a-scene>`)
-  and `recording(sceneEl)`, which gives the session recorder the scene's
-  `describe()` (static description, logged once) and `frameState()` (logged
-  every frame as `sceneState`). Also helpers to describe glTF models for the
-  log (`worldModel`, `rigModel`).
-- **`scenes.ts`**: the registry `SCENES`, in select order, and the derived
-  `SceneId` and `SceneFrameState` types.
+  `referenceSpaceType`, `motionSelector`, `markup(motion)` (assets, world and
+  rig inside `<a-scene>`) and `recording(sceneEl)`, which gives the session
+  recorder the scene's `describe()` (static description, logged once) and
+  `frameState()` (logged every frame as `sceneState`). Also
+  `motionAttribute` and helpers to describe glTF models for the log
+  (`worldModel`, `rigModel`).
+- **`scenes.ts`**: the registry `SCENES`, keyed by `SceneId` (from
+  `src/params/registry.ts`, which also gives the select order), and the
+  derived `SceneFrameState` type.
 - **`rig-markup.ts`**: `rigMarkup(attributes)`, the rig every scene uses: the
-  camera and the right controller whose B button cycles the condition.
+  camera. Controllers are read from the XR session (`src/xr-gamepad.ts`).
   Scenes only choose where the rig sits and what moves it.
-- **`mountain-flight.ts`**, **`car-race.ts`**, **`city-drive.ts`**, **`big-room.ts`**: the scenes.
-- **`formula-car.ts`**: the formula car with the rig on its seat, shared by
-  Car Race and City Drive; the scene only chooses the component moving `#car`.
-- **`url-selection.ts`**, **`scene-select.ts`**: see above.
+- **`mountain-flight.ts`**, **`car-race.ts`**, **`big-room.ts`**: the scenes.
+- **`formula-car.ts`**: the formula car with the rig on its seat; the scene
+  only chooses the component moving `#car`.
 
-`src/main.ts` builds `<a-scene>` with the shared lights and systems around the
-selected scene's markup, then wires the recorder and the selects.
+`buildScene` (`src/app/build-scene.ts`) builds `<a-scene>` with the shared
+lights and systems, every mitigation configured from the condition, around the
+scene's markup.
 
 ### Rig teleports
 
@@ -96,7 +120,8 @@ Code lives in `src/car-race/`.
 | accelerate | W or ↑ | thumbstick forward |
 | brake, then reverse from a standstill | S or ↓ | thumbstick back |
 | reset to the start | R | A (right controller) |
-| cycle condition | condition select | B (right controller) |
+| next preset (playground) | preset select | B (right controller) |
+| settings panel (playground) | "Settings" (top right) | X (left controller); the left stick then edits the panel instead of driving |
 
 Keys are digital, so `DriveInput` (`drive-input.ts`) ramps them (steering
 3/s towards full lock and 6/s back to centre, pedals 4/s on and 8/s off).
@@ -182,38 +207,6 @@ The car's pose is in `rigMatrixWorld`.
 Blender units were scaled by 2.5 to metres (the car is then 5.5 m long) and
 converted from Z-up to Y-up: `(x, y, z) → (x, z, −y)`.
 
-## City Drive
-
-Code lives in `src/city-drive/`. The city is the staircase repo's
-(`thesis-cybersickness-staircase`): `public/city/city.glb` and `sky.jpg` were
-exported there from `blender/city_scene.blend` by `scripts/export_city.py`
-(lights removed, materials baked, Draco geometry, WebP textures). The Draco
-decoder loads from A-Frame's default CDN (gstatic), so the headset needs
-internet access. The car and rig are the Car Race's (`formula-car.ts`).
-
-`straight-drive` (`straight-drive.ts`) moves `#car` in cycles:
-
-1. It puts the car on the start pose (an announced rig teleport) and holds it
-   still for `holdS`.
-2. It accelerates from standstill at `acceleration` for `durationS`, straight
-   along the heading; the distance ½·a·t² is evaluated at each frame's time.
-3. It jumps back to 1.
-
-`RUN` in `src/scenes/city-drive.ts` sets `acceleration` (3 m/s²),
-`durationS` (10 s) and `holdS` (2 s). The road ahead must be clear for
-½·a·t² (150 m with these values).
-
-### Start pose
-
-`START_POSE_BLENDER` in `src/city-drive/start-pose.ts` holds the car's ground
-point and a second point it drives towards, in **Blender** coordinates of the
-city (Z up), so they can be read straight off the .blend: put the 3D cursor on
-the road (Shift + right-click) and copy its location from the N panel → View →
-3D Cursor. `startPose()` converts them to A-Frame (`(x, y, z) → (x, z, −y)`)
-and to a heading. It is still a placeholder (the origin, facing +Y).
-
-Logged per frame: `cycle`, `distanceM`, `speedMps`. Reference space: `local`.
-
 ## Big Room
 
 `public/big_room.glb` is "Big Room" by Francesco Coldesina
@@ -234,10 +227,10 @@ the last back to the first.
   at every waypoint, including the seam. Snap is what a quadcopter's motor
   commands follow, so acceleration and jerk never jump, unlike the Catmull-Rom
   tour of Mountain Flight.
-- **Timing**: each segment first gets its length / `cruiseSpeed` (2.5 m/s).
+- **Timing**: each segment first gets its length / `cruiseSpeed` (default 1.8 m/s).
   Then the whole loop is slowed uniformly until the peak speed is at most
-  `maxSpeed` (4 m/s) and the peak acceleration at most `maxAcceleration`
-  (4 m/s²). Uniform time scaling keeps the path's shape.
+  `maxSpeed` (default 4 m/s) and the peak acceleration at most `maxAcceleration`
+  (default 5 m/s²). Uniform time scaling keeps the path's shape.
 - **Attitude**: the rig faces its horizontal velocity. With `tiltCoupling` 1
   it also leans as a quadcopter must: its up axis is the thrust axis a + g, so
   it tips forward when speeding up, back when braking and banks into turns.
@@ -297,11 +290,18 @@ where each one is and is heard in `ambientSoundSamples`.
 
 ## Adding a scene
 
-1. Write a `SceneDefinition` in `src/scenes/` whose markup places
-   `rigMarkup(…)` and whatever moves the rig. That component announces jumps
-   with `announceRigTeleport`. Mark geometry moving with the rig `rig-fixed`.
-2. Add it to `SCENES` in `scenes.ts`. The select, the URL parameter and the
-   log's `SceneFrameState` type follow from it.
-3. For offline replay, `describe()` must list every visible glTF model:
+1. Give the component that moves the rig a spec of its tunable parameters
+   (`ParamSpecs`, pure file), build its schema with `toSchema`, and make its
+   `update` apply changed values live. It announces jumps with
+   `announceRigTeleport`.
+2. Register the scene id with that component and spec in `SCENE_MOTION`
+   (`src/params/registry.ts`). Experiment validation, the settings panels and
+   the scene select follow from it.
+3. Write a `SceneDefinition` in `src/scenes/` whose markup places
+   `rigMarkup(…)` and the motion component (`motionAttribute`). Mark geometry
+   moving with the rig `rig-fixed`.
+4. Add it to `SCENES` in `scenes.ts` (TypeScript requires every `SceneId`).
+   The log's `SceneFrameState` type follows from it.
+5. For offline replay, `describe()` must list every visible glTF model:
    `staticModels` (world matrix) and `rigFixedModels` (matrix relative to the
    rig).

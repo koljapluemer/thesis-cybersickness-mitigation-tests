@@ -1,20 +1,21 @@
+import type { SceneId } from '../params/registry';
 import { BIG_ROOM } from './big-room';
 import { CAR_RACE } from './car-race';
-import { CITY_DRIVE } from './city-drive';
 import { MOUNTAIN_FLIGHT } from './mountain-flight';
+import type { SceneDefinition } from './scene-definition';
 
-/** The test scenes, in select order. */
-export const SCENES = [MOUNTAIN_FLIGHT, CAR_RACE, CITY_DRIVE, BIG_ROOM] as const;
+/** The test scenes; select order is `SCENE_IDS`'. */
+export const SCENES = {
+  'mountain-flight': MOUNTAIN_FLIGHT,
+  'car-race': CAR_RACE,
+  'big-room': BIG_ROOM,
+} as const satisfies { [S in SceneId]: SceneDefinition<S, unknown> };
 
-export type TestScene = (typeof SCENES)[number];
-
-export type SceneId = TestScene['id'];
+export type TestScene = (typeof SCENES)[SceneId];
 
 /** Per-frame state logged by the scene's recording, see each scene's `frameState`. */
 export type SceneFrameState = ReturnType<ReturnType<TestScene['recording']>['frameState']>;
 
-export const SCENE_IDS: SceneId[] = SCENES.map((scene) => scene.id);
-
 export function findScene(id: SceneId): TestScene {
-  return SCENES.find((scene) => scene.id === id) as TestScene;
+  return SCENES[id];
 }

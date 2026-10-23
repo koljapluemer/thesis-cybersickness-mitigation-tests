@@ -1,9 +1,7 @@
-import '../conditions/condition-cycle';
-
 /**
  * The rig every scene moves: the camera (the head; its parent is the rig, see
- * `src/rig.ts`) and the right controller, whose B button cycles the condition.
- * `attributes` go on the rig entity, e.g. the component that moves it.
+ * `src/rig.ts`). `attributes` go on the rig entity, e.g. the component that
+ * moves it. Controllers are read from the XR session's input sources.
  */
 export function rigMarkup(attributes: string): string {
   return `
@@ -13,8 +11,6 @@ export function rigMarkup(attributes: string): string {
         position="0 0 0"
         wasd-controls-enabled="false"
       ></a-camera>
-
-      <a-entity meta-touch-controls="hand: right; model: false" condition-cycle="event: bbuttondown"></a-entity>
     </a-entity>
   `;
 }

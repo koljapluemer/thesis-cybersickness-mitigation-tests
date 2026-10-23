@@ -34,7 +34,7 @@ from matplotlib.collections import LineCollection
 from matplotlib.colors import to_rgba
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
 
-from session_log import LOG_DIR, latest_log, load_log, session_time_sec
+from session_log import LOG_DIR, latest_log, load_log, run_label, session_time_sec
 
 # Camera of the 3D panels: behind, above and slightly left of the listener, looking forward.
 VIEW_ELEVATION_DEG = 25
@@ -164,7 +164,7 @@ def main() -> None:
     log = load_log(args.log)
     samples = log["inertialSoundSamples"]
     if not samples:
-        raise SystemExit(f"no inertial sound samples (condition: {log['condition']})")
+        raise SystemExit(f"no inertial sound samples (run: {run_label(log)})")
     config = log["inertialSound"]
 
     translation = config["motion"] == "translation"
@@ -221,7 +221,7 @@ def main() -> None:
         model = f"translation, {timing}, ×{config['offsetGain']:g}, max {config['maxOffsetM']:g} m"
     else:
         model = f"rotation, {timing}, ×{config['lagGain']:g}, max {config['maxLagDeg']:g}°"
-    title = f"{log['condition']}   {model}, {rev}"
+    title = f"{run_label(log)}   {model}, {rev}"
     caption = figure.suptitle("")
 
     out = args.out or args.log.with_name(args.log.stem + "-replay")

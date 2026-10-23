@@ -4,7 +4,7 @@ import type { Camera, Matrix4, PerspectiveCamera, WebGLRenderTarget } from 'thre
 import { createFlowMaterial, type FlowMaterial } from './flow-material';
 import { combineMeasurements, createViewGeometry, measureFields, viewGeometryMatches, type ViewGeometry } from './flow-stats';
 import { findRig, RigTeleportFlag } from '../rig';
-import { RIG_FIXED_LAYER } from '../rig-fixed';
+import { RIG_FIXED_LAYER, UI_LAYER } from '../layers';
 import type { Eye, FlowComponent, FlowFrame, FlowSample, Unsubscribe, ViewFlow, ViewPose } from './types';
 
 const THREE = AFRAME.THREE;
@@ -13,6 +13,7 @@ const THREE = AFRAME.THREE;
 const BACKGROUND = new Float32Array([0, 0, -1, 0]);
 
 const RIG_FIXED_MASK = 1 << RIG_FIXED_LAYER;
+const UI_MASK = 1 << UI_LAYER;
 
 /** Color attachment of each flow component in the flow render target. */
 const ATTACHMENTS: Record<FlowComponent, number> = { total: 0, rigInduced: 1 };
@@ -252,10 +253,10 @@ AFRAME.registerSystem('optical-flow', {
     Object.values(ATTACHMENTS).forEach((attachment) => gl.clearBufferfv(gl.COLOR, attachment, BACKGROUND));
     renderer.clear(false, true, false);
 
-    // World-static geometry.
+    // World-static geometry (not the UI, which is not part of the scene).
     this.material.uniforms.uToPrevEye.value.copy(toPrevEye);
     this.material.uniforms.uToRigPrevEye.value.copy(toRigPrevEye);
-    flowCamera.layers.mask = camera.layers.mask & ~RIG_FIXED_MASK;
+    flowCamera.layers.mask = camera.layers.mask & ~(RIG_FIXED_MASK | UI_MASK);
     renderer.render(this.sceneEl.object3D, flowCamera);
 
     // Rig-fixed geometry, depth-tested against the world: a point P was at

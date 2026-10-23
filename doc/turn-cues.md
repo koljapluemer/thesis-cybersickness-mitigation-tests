@@ -59,21 +59,22 @@ system `turn-cues` (`turn-cue-system.ts`):
 
 ## Configuration
 
-The `turn-cues` schema is set by the experimental condition (see
-`conditions.md`), not in the scene markup. Each condition in
-`src/conditions/conditions.ts` states the properties it changes; the rest keep
-their defaults:
+The `turn-cues` schema is set by the condition (see `conditions.md`): a
+playground preset (`src/conditions/presets.ts`), the settings panels, or an
+experiment file. A condition states the properties it changes; the rest keep
+their defaults from `TURN_CUE_PARAMS` (`turn-cue-params.ts`, which also holds
+the ranges of the settings panels):
 
 | property | default | |
 |---|---|---|
 | `source` | `optical-flow` | `rig-angular-acceleration`: see above; `none` disables detection |
-| `output` | `stereo-tone` | `flexible-tone`: continuous tone; `none`: cues are still detected and logged, nothing is played (the "No Mitigation" condition) |
+| `output` | `none` | `stereo-tone`: a tone per cue; `flexible-tone`: continuous tone; `none`: cues are still detected and logged, nothing is played (the "No Mitigation" preset, and every condition that leaves turn cues out) |
 | `onThreshold` / `offThreshold` | 5 / 2 | hysteresis on the smoothed turn strength, source unit |
 | `smoothingMs` | 250 | EMA time constant |
 | `toneFrequencyHz` / `toneDurationMs` / `fadeMs` / `gain` | 800 / 1000 / 15 / 0.3 | tone (`toneDurationMs` also the refractory period between cues) |
 | `fullScale` | 20 | `flexible-tone`: smoothed turn strength at which a channel reaches `gain`, source unit |
 
-The defaults fit `optical-flow` (°/s). The rig-acceleration conditions set
+The defaults fit `optical-flow` (°/s). The rig-acceleration presets set
 `onThreshold` 10, `offThreshold` 4 and `fullScale` 30 (°/s²): in a recorded
 tour the smoothed acceleration stays below ~10 °/s² 90 % of the time and
 peaks around 40 °/s².
@@ -84,7 +85,7 @@ Flow tracking off entirely is `optical-flow="enabled: false"`; the
 A new signal source or presentation (e.g. a visual
 cue) is a key in `SOURCES` or `OUTPUTS` in `turn-cue-system.ts`, with a
 factory for a `TurnSignalSource` (plus its unit in `TURN_SOURCE_UNITS`) or
-`TurnOutput`, plus the schema's `oneOf`.
+`TurnOutput`, plus its option in `TURN_CUE_PARAMS`.
 A condition then selects it.
 
 ## Audio unlock

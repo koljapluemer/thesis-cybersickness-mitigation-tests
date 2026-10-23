@@ -50,7 +50,7 @@ from matplotlib.collections import LineCollection
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
 
 from replay_session import load_scene, render_view
-from session_log import LOG_DIR, latest_log, load_log, mat4, session_time_sec
+from session_log import LOG_DIR, latest_log, load_log, mat4, run_label, session_time_sec
 from sound_sphere import draw_sphere, to_plot, trail_segments
 
 SOURCE_COLOURS = ("C0", "C1", "C2", "C3", "C4", "C5", "C6", "C8", "C9")
@@ -340,7 +340,7 @@ def main() -> None:
             model += f", ±{config['maxGainDb']:g} dB"
     else:
         model = "inertial ambience off"
-    title = f"{log['condition']}   {model}"
+    title = f"{run_label(log)}   {model}"
     caption = figure.suptitle("")
 
     out = args.out or args.log.with_name(args.log.stem + "-replay")

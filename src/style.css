@@ -71,3 +71,131 @@ a-scene {
   cursor: not-allowed;
   opacity: 0.6;
 }
+
+.credits-button {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
+  font: 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.credits-dialog {
+  max-width: min(720px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  margin: auto;
+  padding: 16px;
+  border: none;
+  border-radius: 8px;
+}
+
+.credits-dialog pre {
+  margin-bottom: 12px;
+  font: 13px/1.45 ui-monospace, monospace;
+  white-space: pre-wrap;
+}
+
+.settings-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-height: calc(100% - 90px);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
+
+.settings-panel button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  font: 14px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 340px;
+  padding: 10px;
+  overflow-y: auto;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 70%);
+}
+
+.settings-body[hidden] {
+  display: none;
+}
+
+.settings-body fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 4px;
+}
+
+.settings-body legend {
+  padding: 0 4px;
+  color: #7fb8ff;
+  font-weight: 600;
+}
+
+.settings-body label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-body label > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.settings-body input[type='range'] {
+  width: 90px;
+}
+
+.settings-body input[type='number'] {
+  width: 64px;
+}
+
+.settings-body input:disabled,
+.settings-body select:disabled {
+  opacity: 0.5;
+}
+
+.experiment-overlay {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+  font: 14px system-ui, sans-serif;
+  text-align: center;
+}
+
+.experiment-overlay.error {
+  background: rgb(190 20 20 / 85%);
+}
