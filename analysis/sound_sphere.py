@@ -34,7 +34,7 @@ from matplotlib.collections import LineCollection
 from matplotlib.colors import to_rgba
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
 
-from session_log import LOG_DIR, latest_log, load_log, run_label, session_time_sec
+from session_log import LOG_DIR, latest_log, load_log, mitigation, run_label, session_time_sec
 
 # Camera of the 3D panels: behind, above and slightly left of the listener, looking forward.
 VIEW_ELEVATION_DEG = 25
@@ -162,10 +162,13 @@ def main() -> None:
     print(f"log: {args.log}")
 
     log = load_log(args.log)
-    samples = log["inertialSoundSamples"]
+    section = mitigation(log, "inertial-sound")
+    if section is None:
+        raise SystemExit("the app was built without inertial-sound (lab)")
+    samples = section["samples"]
     if not samples:
         raise SystemExit(f"no inertial sound samples (run: {run_label(log)})")
-    config = log["inertialSound"]
+    config = section["config"]
 
     translation = config["motion"] == "translation"
 

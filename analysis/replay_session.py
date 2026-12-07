@@ -43,9 +43,9 @@ import trimesh
 from PIL import Image, ImageDraw
 
 from pose_flow import analyse as analyse_pose_flow
-from session_log import LOG_DIR, REPO_DIR, latest_log, load_log, mat4, run_label, session_time_sec
+from session_log import LOG_DIR, REPO_DIR, latest_log, load_log, mat4, mitigation, run_label, session_time_sec
 
-PUBLIC_DIR = REPO_DIR / "public"
+PUBLIC_DIR = REPO_DIR / "packages" / "core" / "public"
 COMPONENTS = ("total", "rigInduced")
 PANEL_SCALE = 4
 # Flow magnitude (deg/s) that maps to full colour saturation in the flow panels.
@@ -345,7 +345,9 @@ def plot_timeseries(log: dict, path: Path) -> None:
     frames = [frame for frame in log["frames"] if frame["flow"] is not None]
     t = np.array([frame["timeMs"] / 1000 for frame in frames])
     combined = [frame["flow"]["combined"] for frame in frames]
-    figure, axes = plt.subplots(6, 1, figsize=(12, 18), sharex=True)
+    plotted = [(section, plot) for mitigation_id, plot in MITIGATION_PLOTS.items() if (section := mitigation(log, mitigation_id))]
+    figure, axes = plt.subplots(3 + len(plotted), 1, figsize=(12, 3 * (3 + len(plotted))), sharex=True, squeeze=False)
+    axes = axes[:, 0]
 
     axes[0].plot(t, [c["total"]["meanDegPerSec"] for c in combined], label="total mean")
     axes[0].plot(t, [c["rigInduced"]["meanDegPerSec"] for c in combined], label="rig-induced mean", linestyle="--")
@@ -364,14 +366,11 @@ def plot_timeseries(log: dict, path: Path) -> None:
     frame_time_axis = axes[2].twinx()
     frame_time_axis.plot(t, [frame["deltaMs"] for frame in frames], color="C1", alpha=0.5)
     frame_time_axis.set_ylabel("frame time (ms)", color="C1")
-    plot_turn_signal(log, axes[3])
-    plot_inertial_sound(log, axes[4])
-    plot_inertial_ambience(log, axes[5])
-    axes[5].set_xlabel("session time (s)")
+    for axis, (section, plot) in zip(axes[3:], plotted):
+        plot(log, section, axis)
+    axes[-1].set_xlabel("session time (s)")
 
     for event in log["events"]:
-        if event["type"] == "turn-cue":
-            continue
         for axis in axes:
             axis.axvline(event["timeMs"] / 1000, color="grey", linestyle=":")
         axes[0].annotate(event["type"], (event["timeMs"] / 1000, axes[0].get_ylim()[1]), fontsize=8)
@@ -385,11 +384,11 @@ def plot_timeseries(log: dict, path: Path) -> None:
 TURN_SOURCE_UNITS = {"optical-flow": "deg/s", "rig-angular-acceleration": "deg/s²"}
 
 
-def plot_turn_signal(log: dict, axis: plt.Axes) -> None:
+def plot_turn_signal(log: dict, section: dict, axis: plt.Axes) -> None:
     """Turn-strength signal of the cue detector (positive = left), thresholds and cues."""
-    config = log["turnCues"]
+    config = section["config"]
     frames = log["frames"]
-    signals = log["turnSignals"]
+    signals = section["samples"]
     if signals and frames:
         t = session_time_sec(log, [signal["sceneTimeMs"] for signal in signals])
         axis.plot(t, [signal["strength"] for signal in signals], color="C0", alpha=0.35, label="raw")
@@ -397,16 +396,15 @@ def plot_turn_signal(log: dict, axis: plt.Axes) -> None:
     for sign in (1, -1):
         axis.axhline(sign * config["onThreshold"], color="C3", linestyle="--", linewidth=0.8)
         axis.axhline(sign * config["offThreshold"], color="C3", linestyle=":", linewidth=0.8)
-    for event in log["events"]:
-        if event["type"] == "turn-cue":
-            colour = "C2" if event["direction"] == "left" else "C1"
-            axis.axvline(event["timeMs"] / 1000, color=colour, alpha=0.8 if event["presented"] else 0.3)
+    for event in section["events"]:
+        colour = "C2" if event["direction"] == "left" else "C1"
+        axis.axvline(event["timeMs"] / 1000, color=colour, alpha=0.8 if event["presented"] else 0.3)
     unit = TURN_SOURCE_UNITS.get(config["source"], "")
     axis.set_ylabel(f"turn {config['source']} {unit} (+left)\nrun: {run_label(log)} (output: {config['output']})")
     axis.legend(loc="upper right")
 
 
-def plot_inertial_sound(log: dict, axis: plt.Axes) -> None:
+def plot_inertial_sound(log: dict, section: dict, axis: plt.Axes) -> None:
     """Deflection of the inertial sound's source.
 
     Under `motion: rotation` the lag (sphere lag × lagGain, rig frame, +left, deg)
@@ -414,9 +412,9 @@ def plot_inertial_sound(log: dict, axis: plt.Axes) -> None:
     offset × offsetGain, rig frame, cm). The azimuth is left out there: around
     the rest position straight below, it is ill-defined and jumps.
     """
-    config = log["inertialSound"]
+    config = section["config"]
     frames = log["frames"]
-    samples = log["inertialSoundSamples"]
+    samples = section["samples"]
     rev = "revving" if config["revWithLag"] else "constant timbre"
     timing = f"T={config['naturalPeriodMs'] / 1000:g}s, ζ={config['dampingRatio']:g}"
     translation = config["motion"] == "translation"
@@ -442,14 +440,14 @@ def plot_inertial_sound(log: dict, axis: plt.Axes) -> None:
     axis.legend(loc="upper right")
 
 
-def plot_inertial_ambience(log: dict, axis: plt.Axes) -> None:
+def plot_inertial_ambience(log: dict, section: dict, axis: plt.Axes) -> None:
     """Signed lag of the ambient sources (sphere lag × lagGain, signed by `swing`; rig frame, +left, deg).
 
     Under `effect: rotation` the sources are turned by it; under `loudness` their levels are tilted,
     and the tilt's left/right component (dB, +right) is drawn on a second axis.
     """
-    config = log["inertialAmbience"]
-    samples = log["inertialAmbienceSamples"]
+    config = section["config"]
+    samples = section["samples"]
     timing = f"T={config['naturalPeriodMs'] / 1000:g}s, ζ={config['dampingRatio']:g}"
     axis.set_ylabel(f"inertial ambience (deg)\n{config['effect']}, {config['swing']}, {timing}, ×{config['lagGain']:g}")
     if not samples or not log["frames"]:
@@ -468,6 +466,30 @@ def plot_inertial_ambience(log: dict, axis: plt.Axes) -> None:
         tilt_axis.legend(loc="upper right")
 
 
+def plot_fov_restriction(log: dict, section: dict, axis: plt.Axes) -> None:
+    """Outer and inner FOV of the restrictor's cutout (deg); shaded while the rig counts as virtually moving."""
+    config = section["config"]
+    samples = section["samples"]
+    axis.set_ylabel(f"FOV restriction (deg)\nmin {config['minFovDeg']:g}°")
+    if not samples or not log["frames"]:
+        axis.text(0.5, 0.5, "FOV restriction disabled", transform=axis.transAxes, ha="center", va="center")
+        return
+    t = session_time_sec(log, [sample["sceneTimeMs"] for sample in samples])
+    axis.plot(t, [sample["outerFovDeg"] for sample in samples], label="outer (opaque beyond)")
+    axis.plot(t, [sample["innerFovDeg"] for sample in samples], label="inner (clear within)")
+    axis.fill_between(t, 0, 1, where=[sample["moving"] for sample in samples], transform=axis.get_xaxis_transform(), color="grey", alpha=0.15, label="moving")
+    axis.legend(loc="upper right")
+
+
+# One timeseries row per mitigation in the log, keyed by its id.
+MITIGATION_PLOTS = {
+    "fov-restriction": plot_fov_restriction,
+    "turn-cues": plot_turn_signal,
+    "inertial-sound": plot_inertial_sound,
+    "inertial-ambience": plot_inertial_ambience,
+}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("log", type=Path, nargs="?", help=f"session log (default: latest in {LOG_DIR})")
@@ -484,9 +506,9 @@ def main() -> None:
 
     measured = [frame for frame in log["frames"] if frame["flow"] is not None]
     duration = log["frames"][-1]["timeMs"] / 1000 if log["frames"] else 0
-    other_events = [event for event in log["events"] if event["type"] != "turn-cue"]
-    cues = len(log["events"]) - len(other_events)
-    print(f"scene {log['scene']['id']}: {len(log['frames'])} frames over {duration:.1f}s, {len(measured)} measured, {cues} turn cues, other events: {other_events}")
+    mitigations = ", ".join(f"{mitigation_id} ({len(section['samples'])} samples, {len(section['events'])} events)" for mitigation_id, section in log["mitigations"].items())
+    print(f"scene {log['scene']['id']}: {len(log['frames'])} frames over {duration:.1f}s, {len(measured)} measured, events: {log['events']}")
+    print(f"mitigations: {mitigations or 'none'}")
 
     plot_timeseries(log, out / "timeseries.png")
     for name, pair in analyse_pose_flow(log, out)["pairs"].items():

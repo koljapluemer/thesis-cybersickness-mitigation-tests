@@ -1,0 +1,22 @@
+{
+  "name": "@csm/lab",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./specs": "./src/specs.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build --configLoader runner"
+  },
+  "dependencies": {
+    "@csm/core": "*",
+    "@csm/suite": "*",
+    "aframe": "^1.7.1"
+  },
+  "devDependencies": {
+    "vite": "^8.0.4"
+  }
+}

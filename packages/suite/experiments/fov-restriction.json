@@ -1,0 +1,14 @@
+{
+  "id": "fov-restriction-reference",
+  "conditions": {
+    "a": {
+      "scene": "big-room"
+    },
+    "b": {
+      "scene": "big-room",
+      "mitigations": {
+        "fov-restriction": { "enabled": true, "minFovDeg": 90 }
+      }
+    }
+  }
+}

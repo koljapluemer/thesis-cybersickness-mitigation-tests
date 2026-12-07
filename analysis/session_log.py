@@ -9,7 +9,7 @@ import numpy as np
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 LOG_DIR = REPO_DIR / "log"
-LOG_VERSION = 12
+LOG_VERSION = 13
 
 
 def mat4(values: list[float]) -> np.ndarray:
@@ -30,6 +30,11 @@ def load_log(path: Path) -> dict:
     if log.get("version") != LOG_VERSION:
         raise SystemExit(f"log format version {log.get('version')} is not supported (expected {LOG_VERSION})")
     return log
+
+
+def mitigation(log: dict, mitigation_id: str) -> dict | None:
+    """A mitigation's log section ({config, samples, events}); None if the app was built without it."""
+    return log["mitigations"].get(mitigation_id)
 
 
 def run_label(log: dict) -> str:

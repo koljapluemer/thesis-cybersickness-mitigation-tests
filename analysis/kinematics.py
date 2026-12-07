@@ -106,9 +106,8 @@ def plot_kinematics(log: dict, kinematics: dict[str, np.ndarray], path) -> None:
         axis.axhline(0, color="grey", linewidth=0.5)
         axis.legend(loc="upper right", fontsize=8)
     for event in log["events"]:
-        if event["type"] != "turn-cue":
-            for axis in axes:
-                axis.axvline(event["timeMs"] / 1000, color="grey", linestyle=":")
+        for axis in axes:
+            axis.axvline(event["timeMs"] / 1000, color="grey", linestyle=":")
     axes[-1].set_xlabel("session time (s)")
     figure.tight_layout()
     figure.savefig(path, dpi=110)

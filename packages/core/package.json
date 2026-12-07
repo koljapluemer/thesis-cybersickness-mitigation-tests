@@ -1,0 +1,22 @@
+{
+  "name": "@csm/core",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./specs": "./src/specs.ts",
+    "./vite-plugin": "./src/vite-plugin.ts",
+    "./style.css": "./src/style.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "aframe": "^1.7.1"
+  },
+  "peerDependencies": {
+    "vite": "^8.0.4"
+  }
+}

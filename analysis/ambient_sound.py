@@ -50,7 +50,7 @@ from matplotlib.collections import LineCollection
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
 
 from replay_session import load_scene, render_view
-from session_log import LOG_DIR, latest_log, load_log, mat4, run_label, session_time_sec
+from session_log import LOG_DIR, latest_log, load_log, mat4, mitigation, run_label, session_time_sec
 from sound_sphere import draw_sphere, to_plot, trail_segments
 
 SOURCE_COLOURS = ("C0", "C1", "C2", "C3", "C4", "C5", "C6", "C8", "C9")
@@ -163,10 +163,12 @@ def main() -> None:
     level = 10 ** (gain_db / 20)
     rig_position = np.array([mat4(frame["rigMatrixWorld"])[:3, 3] for frame in frames])
 
-    config = log["inertialAmbience"]
+    # Without lab's inertial-ambience in the build, the sources are where their objects are.
+    section = mitigation(log, "inertial-ambience") or {"config": {"enabled": False}, "samples": []}
+    config = section["config"]
     moves = config["enabled"] and config["effect"] == "rotation"
     tilts = config["enabled"] and config["effect"] == "loudness"
-    lag_samples = log["inertialAmbienceSamples"]
+    lag_samples = section["samples"]
     lag_t = session_time_sec(log, [sample["sceneTimeMs"] for sample in lag_samples]) if lag_samples else np.empty(0)
     lag = np.array([sample["lagRotationVectorDeg"] for sample in lag_samples]) if lag_samples else np.empty((0, 3))
 
@@ -333,8 +335,8 @@ def main() -> None:
     cursors = [axis.axvline(start, color="black", linewidth=1) for axis in timelines]
     spans = [axis.axvspan(start, start, color="grey", alpha=0.15) for axis in timelines]
 
-    timing = f"T={config['naturalPeriodMs'] / 1000:g}s, ζ={config['dampingRatio']:g}"
     if config["enabled"]:
+        timing = f"T={config['naturalPeriodMs'] / 1000:g}s, ζ={config['dampingRatio']:g}"
         model = f"{config['effect']}, {config['swing']}, {timing}, ×{config['lagGain']:g}, max {config['maxLagDeg']:g}°"
         if config["effect"] == "loudness":
             model += f", ±{config['maxGainDb']:g} dB"

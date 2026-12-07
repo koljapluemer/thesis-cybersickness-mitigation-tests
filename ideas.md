@@ -31,5 +31,5 @@ Not planned, not implemented. Things that came up and might be worth doing.
 
 ## Audio
 
-- `doc/ambisonic-field-rotation.md`: rotating an ambisonic sound field instead
+- `packages/lab/doc/ambisonic-field-rotation.md`: rotating an ambisonic sound field instead
   of the sources.
